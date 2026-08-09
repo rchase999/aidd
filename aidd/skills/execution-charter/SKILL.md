@@ -66,6 +66,12 @@ One page, written before any code, shown to the user:
 ## Architecture in five lines
 <the shape, not a diagram>
 
+## Visual approach   (anything with a surface — see the craft-bar skill)
+- Direction: <what this should feel like, derived from the subject, in one line>
+- Techniques: <the 2-3 you are actually building, and what each one is for>
+- Generated, not sourced: <how each visual is produced — CSS, SVG, canvas, WebGL, procedural>
+- Degradation: <what a no-WebGL, reduced-motion, narrow-viewport visitor gets>
+
 ## Contract drift
 (empty until something breaks)
 ```
@@ -85,6 +91,8 @@ A project that satisfies every contract line and still feels like a checklist is
 ## Verification
 
 Run the thing. Execute the path you changed and look at the actual output before calling anything done. Quote it. A green type-check is not an observation of behaviour.
+
+For rendered work, verification means **rendering it and looking**: both themes, `prefers-reduced-motion` on and off, a narrow viewport, and the no-WebGL path. Reading your own source is not observation. Profile the frame rate before describing anything as smooth.
 
 Blockers, not progress: `TODO` placeholders, stubbed branches, skipped or `.only` tests, functions returning fake data. Implement them or report them as blockers.
 

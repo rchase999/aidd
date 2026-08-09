@@ -68,6 +68,8 @@ The gate is served locally by `scripts/gate-server.mjs` because a browser page c
 
 `decisions.md` is a contract, not a suggestion. It binds the decisions it names and says nothing about the rest — and everything it doesn't name is Claude's to design well.
 
+The `craft-bar` skill sets how well. It is domain-agnostic — use the strongest technique the domain actually offers, aim at what *excellent* looks like for that kind of work, and ship no borrowed filler. It carries worked examples for CLI, data, mobile, games, backend, embedded, and visual work. The bar operates inside the contract, never around it.
+
 Exit artifacts: `.aidd/03-execute/charter.md` (decisions restated as build rules, plus every `[claude-call]`), `tasks.md`, and the working code.
 
 ## Rules that hold across every phase

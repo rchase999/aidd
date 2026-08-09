@@ -112,7 +112,7 @@ aidd/
   .claude-plugin/plugin.json
   commands/     aidd, ideate, research, gate, execute, status
   agents/       aidd-surveyor, aidd-scout, aidd-gate-designer, aidd-executor
-  skills/       aidd-core, research-dossier, decision-gate, execution-charter
+  skills/       aidd-core, research-dossier, decision-gate, execution-charter, craft-bar
   scripts/      aidd.mjs, gate-server.mjs, lib/, hooks/
   templates/    gate.template.html, options.example.json, options.brownfield.example.json
   hooks/        hooks.json  (SessionStart: reminds Claude where a run left off)
