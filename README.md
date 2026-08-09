@@ -26,6 +26,23 @@ Mix them freely. `Apply` React, `Infer` from three state libraries, `Innovate` p
 
 Nothing reaches Claude until you press **Submit**.
 
+## It works on projects that already exist
+
+Point it at a five-year-old Django service and it will not ask you whether to use React.
+
+`init` detects an existing codebase and switches to **brownfield** mode. A surveyor agent maps what is actually there — stack, conventions, constraints, what must not break — and every decision the code has already made becomes a **locked** segment: shown on the gate read-only, with the file that proves it, excluded from the things you have to choose. Only the genuinely open decisions get the three buttons.
+
+Locked segments still get a comment box, because *"fine for now, but I want Redis replaced next quarter"* is real information, and it lands in the contract as a design constraint rather than being lost.
+
+```
+| # | Segment               | Stance     | Option        |
+| 1 | Background Job Runner | `LOCKED`   | Celery + Redis|
+| 2 | Export Format         | `APPLY`    | Streamed CSV  |
+| 3 | Export Format         | `INNOVATE` | Parquet       |
+```
+
+In brownfield mode the build also inherits stricter rules: match the surrounding conventions, no opportunistic refactors, extend the existing seams instead of adding parallel ones, and run the existing test suite — not just the new tests.
+
 ## Install
 
 ```bash
@@ -72,7 +89,8 @@ Opened the page without the server? It downloads a JSON file and tells you to ru
 
 ```
 .aidd/
-  state.json                    phase + gate status
+  state.json                    mode + phase + gate status
+  00-context/codebase.md        brownfield only — the surveyor's map of what exists
   01-ideate/brief.md            the idea, sharp, with a "deliberately not" list
   02-research/
     dossier.md                  the full record — including what was rejected and why
@@ -105,10 +123,10 @@ Your browser opens on a working two-segment gate. Submitting writes `.aidd/02-re
 .claude-plugin/marketplace.json    marketplace manifest
 aidd/                              the plugin
   commands/    aidd, ideate, research, gate, execute, status
-  agents/      aidd-scout, aidd-gate-designer, aidd-executor
+  agents/      aidd-surveyor, aidd-scout, aidd-gate-designer, aidd-executor
   skills/      aidd-core, research-dossier, decision-gate, execution-charter
   scripts/     aidd.mjs, gate-server.mjs, lib/, hooks/
-  templates/   gate.template.html, options.example.json
+  templates/   gate.template.html, options.example.json, options.brownfield.example.json
   hooks/       SessionStart — reminds Claude where a run left off
 ```
 

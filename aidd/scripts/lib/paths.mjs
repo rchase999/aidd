@@ -14,6 +14,8 @@ export function paths(cwd = process.cwd()) {
   return {
     root,
     state: path.join(root, 'state.json'),
+    context: path.join(root, '00-context'),
+    codebase: path.join(root, '00-context', 'codebase.md'),
     ideate: path.join(root, '01-ideate'),
     brief: path.join(root, '01-ideate', 'brief.md'),
     research: path.join(root, '02-research'),
@@ -31,7 +33,7 @@ export function paths(cwd = process.cwd()) {
 
 export function ensureDirs(cwd = process.cwd()) {
   const p = paths(cwd);
-  for (const dir of [p.root, p.ideate, p.research, p.execute, p.logs]) {
+  for (const dir of [p.root, p.context, p.ideate, p.research, p.execute, p.logs]) {
     fs.mkdirSync(dir, { recursive: true });
   }
   return p;
@@ -54,6 +56,7 @@ export function writeJson(file, value) {
 const DEFAULT_STATE = {
   version: 1,
   project: null,
+  mode: 'greenfield',
   phase: 'ideate',
   gate: { status: 'not-started', submittedAt: null, segments: 0, resolved: 0 },
   history: []

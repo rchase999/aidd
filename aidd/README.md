@@ -24,6 +24,14 @@ Mix them freely. `Apply` React, `Infer` from three state libraries, `Innovate` p
 
 Nothing reaches Claude until you press **Submit**.
 
+## Existing projects
+
+`init` detects an existing codebase and switches to **brownfield** mode. The `aidd-surveyor` agent maps what is actually there — stack, conventions, constraints, what must not break — into `.aidd/00-context/codebase.md`.
+
+Decisions the code has already made become **locked** segments: rendered read-only on the gate with the file that proves them, excluded from the submit requirement, delivered to the contract as `LOCKED`. Only genuinely open decisions get the three buttons. Locked segments keep their comment box, so an objection becomes a recorded design constraint instead of being lost.
+
+`templates/options.brownfield.example.json` is the reference shape.
+
 ## Install
 
 ```bash
@@ -63,7 +71,8 @@ Opened the page without the server? It downloads a JSON file instead and tells y
 
 ```
 .aidd/
-  state.json                    phase + gate status
+  state.json                    mode + phase + gate status
+  00-context/codebase.md        brownfield only — the surveyor's map of what exists
   01-ideate/brief.md            the idea, sharp, with a "deliberately not" list
   02-research/
     dossier.md                  the full record — including what was rejected and why
@@ -88,9 +97,11 @@ Commit `.aidd/` and you get the best record of *why* the project looks the way i
 ## CLI
 
 ```bash
-node scripts/aidd.mjs init | status | validate | scaffold-gate | phase <p> | ingest <f>
+node scripts/aidd.mjs init [--mode auto|greenfield|brownfield] | scan | status | validate | scaffold-gate | phase <p> | ingest <f>
 node scripts/gate-server.mjs [--port N] [--timeout MIN] [--no-open]
 ```
+
+`scan` reports what it found in the directory and why it concluded the project is new or existing.
 
 Gate server exit codes: `0` submitted · `2` timed out or interrupted · `3` bad inputs.
 
@@ -100,10 +111,10 @@ Gate server exit codes: `0` submitted · `2` timed out or interrupted · `3` bad
 aidd/
   .claude-plugin/plugin.json
   commands/     aidd, ideate, research, gate, execute, status
-  agents/       aidd-scout, aidd-gate-designer, aidd-executor
+  agents/       aidd-surveyor, aidd-scout, aidd-gate-designer, aidd-executor
   skills/       aidd-core, research-dossier, decision-gate, execution-charter
   scripts/      aidd.mjs, gate-server.mjs, lib/, hooks/
-  templates/    gate.template.html, options.example.json
+  templates/    gate.template.html, options.example.json, options.brownfield.example.json
   hooks/        hooks.json  (SessionStart: reminds Claude where a run left off)
 ```
 

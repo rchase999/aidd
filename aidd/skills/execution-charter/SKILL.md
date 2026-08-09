@@ -21,6 +21,18 @@ Read the whole file, including the machine-readable block. Then restate it back 
 
 **DEFERRED** — your call. Pick what the research supports, record the pick and the reason, tag it `[claude-call]` so it is trivially findable later.
 
+**LOCKED** — not a choice at all: a fact about the codebase, with the file that proves it. Build with it. Replacing it is a separate project and needs the user's explicit say-so. A user note on a locked segment ("fine for now, but I want this gone next quarter") is a constraint on *how* you build — design so the replacement is possible later — not permission to do it now.
+
+## On an existing codebase
+
+The contract's **What the existing codebase already fixes** section is binding, and its `must not break` list outranks everything else in the document. Breaking the revenue path is worse than shipping nothing.
+
+- **Match the surrounding code** — naming, layering, error handling, test style — even where you would have done it differently. Mismatched style is how generated code announces itself.
+- **No opportunistic refactors.** Spotted something worth fixing outside this change? Note it for the user. A diff that touches twice what it needed to is a diff nobody can review.
+- **Extend the existing seams.** A second job runner, config system, or HTTP client beside the one already there is a defect, not an improvement.
+- **Migrations and public contracts are one-way doors.** Additive first; anything destructive gets raised before it is written.
+- **Run the existing test suite before and after.** "My new tests pass" is not evidence you left the other 1,900 alone.
+
 ## Notes outrank cards
 
 The free-text notes carry the constraints the option cards could not express. If a note says "must run offline" and the `APPLY`ed choice needs a server, that is a live conflict — raise it before building. Never resolve it silently in either direction.
@@ -36,6 +48,11 @@ One page, written before any code, shown to the user:
 - <segment>: APPLY <option> — <what this concretely means in the code>
 - <segment>: INFER <option> — taking <X>, leaving <Y>, doing <Z> instead
 - <segment>: INNOVATE past <option> — building <what>, because <why it's better>
+- <segment>: LOCKED <option> — building with it; <how the design accommodates it>
+
+## Inherited from the existing codebase   (brownfield only)
+- Must not break: <the list, restated as things you will verify still work>
+- Conventions I am matching: <naming, layering, test style — with a file to imitate>
 
 ## My calls
 - [claude-call] <segment>: chose <X> because <reason from the research>

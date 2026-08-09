@@ -29,6 +29,28 @@ export function validateOptions(doc) {
     return { ok: false, errors, warnings };
   }
 
+  // Brownfield context: what the existing codebase already fixes.
+  if (doc.context != null) {
+    if (typeof doc.context !== 'object') {
+      errors.push('context must be an object');
+    } else {
+      if (doc.context.mode && !['greenfield', 'brownfield'].includes(doc.context.mode)) {
+        errors.push('context.mode must be "greenfield" or "brownfield"');
+      }
+      ['stack', 'constraints', 'doNotBreak'].forEach((key) => {
+        if (doc.context[key] != null && !isArr(doc.context[key])) {
+          errors.push(`context.${key} must be an array`);
+        }
+      });
+      (doc.context.stack || []).forEach((item, i) => {
+        if (!isStr(item.name)) errors.push(`context.stack[${i}].name is required`);
+        if (!isStr(item.evidence)) {
+          errors.push(`context.stack[${i}].evidence is required — cite the file that proves it`);
+        }
+      });
+    }
+  }
+
   const segIds = new Set();
   doc.segments.forEach((seg, i) => {
     const at = `segments[${i}]`;
@@ -40,12 +62,26 @@ export function validateOptions(doc) {
       segIds.add(seg.id);
     }
     if (!isStr(seg.title)) errors.push(`${at}.title is required`);
+
+    // A locked segment is a decision the existing codebase already made. It is
+    // shown for context, never voted on, so the "needs an alternative" rule is off.
+    const locked = seg.locked === true;
+    if (locked && !isStr(seg.lockedReason)) {
+      errors.push(`${at} is locked but has no lockedReason — say what fixed it, with evidence`);
+    }
+    if (!locked && seg.lockedReason) {
+      warnings.push(`${at} has a lockedReason but is not locked — set "locked": true or drop the reason`);
+    }
+
     if (!isArr(seg.options) || seg.options.length === 0) {
       errors.push(`${at}.options must be a non-empty array`);
       return;
     }
-    if (seg.options.length < 2) {
+    if (!locked && seg.options.length < 2) {
       warnings.push(`${at} ("${seg.title}") offers only one option — a gate with no alternative is not a choice`);
+    }
+    if (locked && seg.options.length > 1) {
+      warnings.push(`${at} ("${seg.title}") is locked but lists ${seg.options.length} options — a locked segment should show the one thing that is actually in place`);
     }
 
     const optIds = new Set();
@@ -101,6 +137,26 @@ export function validateSubmission(payload, optionsDoc) {
       errors.push(`unknown segment id "${seg?.id}"`);
       continue;
     }
+
+    // Locked segments carry no stance — only the user's objection, if any.
+    if (known.locked === true) {
+      if (isArr(seg.choices) && seg.choices.length > 0) {
+        warnings.push(`segment "${known.id}" is locked by the existing codebase — submitted stances ignored`);
+      }
+      normalizedSegments.push({
+        id: known.id,
+        title: known.title,
+        summary: known.summary || '',
+        locked: true,
+        lockedReason: known.lockedReason || '',
+        lockedAs: known.options?.[0]?.name || '',
+        defer: false,
+        note: typeof seg.note === 'string' ? seg.note.trim() : '',
+        choices: []
+      });
+      continue;
+    }
+
     const optById = new Map(known.options.map((o) => [o.id, o]));
     const choices = isArr(seg.choices) ? seg.choices : [];
     const seen = new Set();
@@ -146,6 +202,7 @@ export function validateSubmission(payload, optionsDoc) {
       id: known.id,
       title: known.title,
       summary: known.summary || '',
+      locked: false,
       defer: deferred || normChoices.length === 0,
       note: typeof seg.note === 'string' ? seg.note.trim() : '',
       choices: normChoices
@@ -153,30 +210,50 @@ export function validateSubmission(payload, optionsDoc) {
   }
 
   for (const seg of segById.values()) {
-    if (!normalizedSegments.some((s) => s.id === seg.id)) {
-      warnings.push(`segment "${seg.id}" ("${seg.title}") was missing from the submission — deferred to Claude`);
+    if (normalizedSegments.some((s) => s.id === seg.id)) continue;
+    if (seg.locked === true) {
       normalizedSegments.push({
         id: seg.id,
         title: seg.title,
         summary: seg.summary || '',
-        defer: true,
+        locked: true,
+        lockedReason: seg.lockedReason || '',
+        lockedAs: seg.options?.[0]?.name || '',
+        defer: false,
         note: '',
         choices: []
       });
+      continue;
     }
+    warnings.push(`segment "${seg.id}" ("${seg.title}") was missing from the submission — deferred to Claude`);
+    normalizedSegments.push({
+      id: seg.id,
+      title: seg.title,
+      summary: seg.summary || '',
+      locked: false,
+      defer: true,
+      note: '',
+      choices: []
+    });
   }
+
+  const openSegments = normalizedSegments.filter((s) => !s.locked);
 
   const normalized = {
     version: 1,
     gate: 'research',
     project: optionsDoc?.project?.name || payload.project || 'untitled',
+    mode: optionsDoc?.context?.mode || 'greenfield',
+    context: optionsDoc?.context || null,
     submittedAt: new Date().toISOString(),
     globalNote: typeof payload.globalNote === 'string' ? payload.globalNote.trim() : '',
     segments: normalizedSegments,
     counts: {
       segments: normalizedSegments.length,
-      resolved: normalizedSegments.filter((s) => !s.defer).length,
-      deferred: normalizedSegments.filter((s) => s.defer).length,
+      locked: normalizedSegments.filter((s) => s.locked).length,
+      open: openSegments.length,
+      resolved: openSegments.filter((s) => !s.defer).length,
+      deferred: openSegments.filter((s) => s.defer).length,
       apply: normalizedSegments.reduce((n, s) => n + s.choices.filter((c) => c.stance === 'apply').length, 0),
       infer: normalizedSegments.reduce((n, s) => n + s.choices.filter((c) => c.stance === 'infer').length, 0),
       innovate: normalizedSegments.reduce((n, s) => n + s.choices.filter((c) => c.stance === 'innovate').length, 0)

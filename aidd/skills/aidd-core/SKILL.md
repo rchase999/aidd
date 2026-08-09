@@ -15,6 +15,23 @@ Three phases. One gate. The gate is the point.
 
 Most AI development fails in the same place: the model quietly makes a hundred technical decisions the human never saw, and by the time anyone notices, the decisions are load-bearing. AIDD moves those decisions into one visible moment where a human can actually act on them — and then holds the build to what was decided.
 
+## Two modes
+
+`init` auto-detects which one you are in and records it in `state.json`. `aidd.mjs scan` reports the evidence.
+
+**Greenfield** — an empty or near-empty directory. Every decision is open.
+
+**Brownfield** — a project already exists here. Most foundation decisions are closed, and re-asking them is worse than useless: it teaches the user to click through the gate without reading, which destroys the only thing the gate is for.
+
+In brownfield mode:
+
+- `aidd-surveyor` maps the codebase first, into `.aidd/00-context/codebase.md`.
+- Closed decisions become `"locked": true` segments — rendered read-only on the gate, excluded from the submit requirement, delivered to the contract as `LOCKED`. They still get a note box, because "fine for now, but I want this gone next quarter" is real information.
+- The stack, its constraints, and the must-not-break list go in the top-level `context` block of `options.json`. Every stack entry needs `evidence` — the file that proves it — or validation fails.
+- Only genuinely open decisions get stances.
+
+Locking is a judgement with teeth. Lock something that was actually open and you have made the user's decision for them behind their back. When it is borderline, leave it open with a strong recommendation and state what switching would cost.
+
 ## Phase 1 — Ideate
 
 Make the idea **clear**, not bigger. No technology, no feature lists, no roadmap.
@@ -39,6 +56,7 @@ Exit artifacts:
 | **Apply** | Build exactly this. Binding. At most one per segment. |
 | **Infer** | Use it as a source and nothing more. Claude reads it, then decides independently. |
 | **Innovate** | This is ground already covered. Claude invents something else for this segment. |
+| *(locked)* | Not a button. Segments the existing codebase already settled render read-only, with the reason and the file that proves it. |
 
 Plus a per-segment note box, a per-segment "Claude decides this one", and a global comment box.
 
@@ -66,7 +84,8 @@ Exit artifacts: `.aidd/03-execute/charter.md` (decisions restated as build rules
 
 ```
 .aidd/
-  state.json                    phase + gate status (the CLI owns this)
+  state.json                    mode + phase + gate status (the CLI owns this)
+  00-context/codebase.md        brownfield only — the surveyor's map
   01-ideate/brief.md
   02-research/
     dossier.md                  long-form research record
@@ -95,7 +114,7 @@ Add `.aidd/` to `.gitignore`, or commit it — both are defensible. Committed, i
 ## CLI
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/aidd.mjs" init | status | validate | scaffold-gate | phase <p> | ingest <f>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/aidd.mjs" init | scan | status | validate | scaffold-gate | phase <p> | ingest <f>
 node "${CLAUDE_PLUGIN_ROOT}/scripts/gate-server.mjs" [--port N] [--timeout MIN] [--no-open]
 ```
 

@@ -7,7 +7,8 @@ const STANCE_LABEL = {
 const STANCE_RULE = {
   apply: 'Binding. Build exactly this. No substitution without asking the user.',
   infer: 'Reference only. Read it, take the idea, then decide independently. Do not copy the choice wholesale.',
-  innovate: 'Departure point. Invent something genuinely different for this segment; this option marks the ground already covered.'
+  innovate: 'Departure point. Invent something genuinely different for this segment; this option marks the ground already covered.',
+  locked: 'Settled by the existing codebase. Build with it, not around it. If it genuinely blocks the work, raise it — do not quietly replace it.'
 };
 
 function bullets(items, prefix = '  - ') {
@@ -31,10 +32,42 @@ export function renderDecisions(doc) {
   L.push(`# Research Gate Decisions — ${doc.project}`);
   L.push('');
   L.push(`- Gate: \`${doc.gate}\``);
+  L.push(`- Mode: \`${doc.mode || 'greenfield'}\``);
   L.push(`- Submitted: ${doc.submittedAt}`);
-  L.push(`- Segments: ${c.segments} (resolved ${c.resolved}, deferred to Claude ${c.deferred})`);
+  L.push(
+    `- Segments: ${c.segments} — ${c.locked || 0} locked by the codebase, ${c.open ?? c.segments} open ` +
+      `(resolved ${c.resolved}, deferred to Claude ${c.deferred})`
+  );
   L.push(`- Stances: ${c.apply} apply / ${c.infer} infer / ${c.innovate} innovate`);
   L.push('');
+
+  if (doc.context) {
+    const ctx = doc.context;
+    L.push('## What the existing codebase already fixes');
+    L.push('');
+    if (ctx.summary) {
+      L.push(ctx.summary);
+      L.push('');
+    }
+    if (ctx.stack?.length) {
+      L.push('| In place | Evidence |');
+      L.push('| --- | --- |');
+      ctx.stack.forEach((s) => L.push(`| ${s.name}${s.detail ? ` — ${s.detail}` : ''} | \`${s.evidence}\` |`));
+      L.push('');
+    }
+    if (ctx.constraints?.length) {
+      L.push('Constraints carried in from the existing code:');
+      L.push('');
+      L.push(bullets(ctx.constraints, '- ').trimEnd());
+      L.push('');
+    }
+    if (ctx.doNotBreak?.length) {
+      L.push('**Must not break:**');
+      L.push('');
+      L.push(bullets(ctx.doNotBreak, '- ').trimEnd());
+      L.push('');
+    }
+  }
   L.push('## How to read this file');
   L.push('');
   L.push('| Stance | Meaning |');
@@ -43,6 +76,7 @@ export function renderDecisions(doc) {
   L.push(`| \`INFER\` | ${STANCE_RULE.infer} |`);
   L.push(`| \`INNOVATE\` | ${STANCE_RULE.innovate} |`);
   L.push('| `DEFERRED` | The user made no call. Claude decides, states the decision in the charter, and flags it for review. |');
+  L.push('| `LOCKED` | Already settled by the existing codebase. Not a choice — a fact to build with. Changing it needs its own conversation. |');
   L.push('');
   L.push('A segment may carry several stances at once (e.g. one `APPLY` plus two `INFER`s).');
   L.push('At most one `APPLY` per segment — that is the load-bearing choice.');
@@ -54,6 +88,11 @@ export function renderDecisions(doc) {
 
   let row = 0;
   doc.segments.forEach((seg) => {
+    if (seg.locked) {
+      row += 1;
+      L.push(`| ${row} | ${seg.title} | \`LOCKED\` | ${seg.lockedAs || '—'} |`);
+      return;
+    }
     if (seg.defer) {
       row += 1;
       L.push(`| ${row} | ${seg.title} | \`DEFERRED\` | — |`);
@@ -77,7 +116,16 @@ export function renderDecisions(doc) {
       L.push('');
     }
 
-    if (seg.defer) {
+    if (seg.locked) {
+      L.push(`**LOCKED → ${seg.lockedAs || 'already in place'}**`);
+      L.push('');
+      L.push(`> ${STANCE_RULE.locked}`);
+      L.push('');
+      if (seg.lockedReason) {
+        L.push(`- Why it is fixed: ${seg.lockedReason}`);
+        L.push('');
+      }
+    } else if (seg.defer) {
       L.push('**DEFERRED — Claude decides.**');
       L.push('');
       L.push('> The user left this open. Pick the option the research best supports, record the pick and the reason in the charter, and mark it `[claude-call]` so it is easy to revisit.');

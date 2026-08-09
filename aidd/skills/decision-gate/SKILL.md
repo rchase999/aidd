@@ -21,6 +21,18 @@ options.json ──► gate-server ──► themed page in browser
 ```jsonc
 {
   "project": { "name": "…", "tagline": "…" },
+
+  // Brownfield only — what the existing codebase already fixes.
+  // Rendered as a panel above the tabs and copied into the contract.
+  "context": {
+    "mode": "brownfield",
+    "summary": "two sentences a newcomer could act on",
+    "stack": [
+      { "name": "Django 5.0", "detail": "DRF for the API", "evidence": "pyproject.toml" }
+    ],
+    "constraints": ["Python 3.11 — pinned by the deployment image"],
+    "doNotBreak": ["The nightly invoicing job — it is the revenue path"]
+  },
   "theme": {
     "palette": { "bg","surface","surface2","line","ink","muted",
                  "accent","accent2","apply","infer","innovate" },
@@ -37,6 +49,14 @@ options.json ──► gate-server ──► themed page in browser
       "title": "Runtime & Language",
       "summary": "what this decision governs and what it locks in downstream",
       "question": "the question to hold in mind while choosing",   // optional
+
+      // Already settled by the existing codebase. Renders read-only: no stance
+      // buttons, no defer, excluded from the submit requirement, reaches the
+      // contract as LOCKED. Requires lockedReason. Show exactly one option —
+      // the thing that is actually in place.
+      "locked": true,
+      "lockedReason": "Celery already runs nightly invoicing (app/tasks/invoicing.py)",
+
       "options": [
         {
           "id": "kebab-slug",
@@ -91,14 +111,14 @@ The stylesheet is split by a marker: custom properties above `THEME LAYER ENDS`,
 }
 ```
 
-Server-side rules: option and segment ids must exist; stance ∈ `apply|infer|innovate`; **at most one `apply` per segment**; a segment with no choices is normalised to `defer: true`; missing segments are added as deferred with a warning. Rejections come back as `422` with a list, and the page shows them in a toast — the user fixes and resubmits without losing state.
+Server-side rules: option and segment ids must exist; stance ∈ `apply|infer|innovate`; **at most one `apply` per segment**; a segment with no choices is normalised to `defer: true`; missing segments are added as deferred with a warning. Locked segments carry `locked: true` and a note only — any stance submitted for one is dropped with a warning, and they never count toward `resolved` or `deferred`. Rejections come back as `422` with a list, and the page shows them in a toast — the user fixes and resubmits without losing state.
 
 ## Interaction rules the page already enforces
 
 - Clicking the active stance again clears it.
 - Choosing `Apply` clears any other `Apply` in that segment.
 - Setting any stance clears that segment's "Claude decides".
-- Submit stays disabled until every segment is either resolved or deferred.
+- Submit stays disabled until every **open** segment is resolved or deferred; locked segments are excluded from the count and the progress bar reads "N / M open segments".
 - After a `200`, the page shows a confirmation and closes; the server exits `0`.
 
 ## Theming

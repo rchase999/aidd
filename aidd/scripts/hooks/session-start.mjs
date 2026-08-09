@@ -24,7 +24,16 @@ const has = (p) => fs.existsSync(path.join(root, p));
 
 const lines = [];
 lines.push(`[aidd] AI-Driven Development run in progress — project: ${state.project || '(unnamed)'}`);
-lines.push(`[aidd] phase: ${state.phase} | gate: ${state.gate?.status || 'not-started'}`);
+lines.push(
+  `[aidd] mode: ${state.mode || 'greenfield'} | phase: ${state.phase} | gate: ${state.gate?.status || 'not-started'}`
+);
+if ((state.mode || 'greenfield') === 'brownfield') {
+  lines.push(
+    fs.existsSync(path.join(root, '00-context', 'codebase.md'))
+      ? `[aidd] existing codebase mapped: ${rel(path.join(root, '00-context', 'codebase.md'))} — decisions marked LOCKED are not open for debate.`
+      : '[aidd] existing codebase not yet surveyed — dispatch aidd-surveyor before offering the user any choices.'
+  );
+}
 
 const next = {
   ideate: 'Continue shaping the idea, then run /aidd:research.',

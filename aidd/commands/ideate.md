@@ -10,9 +10,19 @@ Load the `aidd-core` skill for the phase contract.
 
 Raw idea: `$ARGUMENTS`
 
-Ensure the workspace exists:
+Ensure the workspace exists (mode is auto-detected from what is already in the directory):
 
 !`node "${CLAUDE_PLUGIN_ROOT}/scripts/aidd.mjs" init 2>&1`
+
+## If the mode above says `brownfield`
+
+This directory already holds a project, so phase 1 changes shape. You are not inventing a product — you are scoping a **change to something that exists and has users**.
+
+1. Dispatch the `aidd-surveyor` agent first. Do not ask the user what stack they are on; the code knows, and asking wastes their time and yours.
+2. While it runs, ask what the *change* is for — same sharpening instinct, different subject.
+3. The brief becomes a **change brief** (structure below), and the stack is recorded as fact, not proposed as an option.
+
+The "no technology" rule below is about not *choosing* technology prematurely. Naming what is already installed is reporting, not choosing — do that freely.
 
 ## What this phase is for
 
@@ -64,6 +74,35 @@ Take a fuzzy idea and make it **clear** — not bigger. The user has a picture i
 ```
 
 Name the project if the user hasn't. Short, pronounceable, not a pun on the tech.
+
+## brief.md structure — brownfield variant
+
+```markdown
+# <Change name> — a change to <existing project>
+
+**One line:** <what will be different once this ships>
+
+## The one job
+<the single thing this change does; 2-3 sentences>
+
+## Who feels it
+<which existing user, and what they do today instead>
+
+## What already exists
+<two lines from the surveyor — see .aidd/00-context/codebase.md for the full map>
+
+## Must not break
+- <the things with existing users or revenue attached>
+
+## Deliberately not
+- <scope this change refuses to absorb — the strongest defence against a refactor that eats the quarter>
+
+## Shape decisions made here
+- <question> → <answer, and who decided: user | claude>
+
+## Still open
+- <what research must settle>
+```
 
 ## Exit
 

@@ -29,6 +29,22 @@ Draw from this catalogue as it applies:
 
 Aim for 4–10 segments. Below 4 you probably folded real decisions into assumptions; above 10 the gate becomes a chore and people click through it.
 
+### On an existing codebase
+
+Read `.aidd/00-context/codebase.md` first — dispatch `aidd-surveyor` if it is not there. Then sort every candidate segment:
+
+- **Closed** — the codebase committed to it and changing it would be its own project. Emit as `"locked": true` with a `lockedReason` citing the file that proves it, and exactly one option: the thing actually in place. It still needs honest pros *and* cons; a locked segment is where you tell the user the truth about what they are living with.
+- **Open** — nothing in the code decides it. Research it as hard as you would greenfield.
+
+Then filter every open option against the locked constraints. An option requiring Python 3.12 in a repo pinned to 3.11 is not an option — it goes in `rejected` with the constraint it violates. The one exception is an option good enough that changing the constraint is worth discussing; include it, and price the change in its `cons`.
+
+Two failure modes, equally bad:
+
+- Locking something that was actually open — you removed the user's choice without telling them.
+- Leaving something open that is obviously closed — you produced a gate asking a 41k-line Django app whether it would like to be Rails, and taught the user the gate is not worth reading.
+
+When it is genuinely borderline, leave it open with a strong recommendation and say what switching would cost.
+
 ## 2. Search in more than one direction
 
 Per segment, sweep from every angle available to you:

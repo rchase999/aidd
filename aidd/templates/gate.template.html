@@ -92,6 +92,35 @@
   .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
   .tab[data-state="resolved"] .dot { background: var(--apply); }
   .tab[data-state="deferred"] .dot { background: var(--muted); }
+  .tab[data-state="locked"] .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+
+  .context-panel {
+    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: var(--radius); background: var(--surface);
+    padding: 20px 22px; margin: 30px 0 4px;
+  }
+  .context-panel h2 { font-size: 18px; margin-bottom: 8px; }
+  .context-panel > p { color: var(--muted); font-size: 14.5px; margin: 0 0 14px; }
+  .context-panel h4 {
+    margin: 16px 0 6px; font-size: 11px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .stack-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stack-list .item {
+    border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px;
+    padding: 7px 12px; font-size: 13px;
+  }
+  .stack-list .item code { color: var(--muted); margin-left: 6px; }
+  .context-panel ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .context-panel li { margin-bottom: 5px; }
+  .context-panel .nobreak li::marker { color: #f85149; }
+
+  .card.locked { border-style: dashed; opacity: .96; }
+  .card.locked .badge.fixed { border-color: var(--muted); color: var(--ink); }
+  .locked-note {
+    border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto;
+    font-size: 13.5px; color: var(--muted);
+  }
 
   section.panel { padding: 34px 0 10px; }
   .panel[hidden] { display: none; }
@@ -270,20 +299,43 @@
   }
 
   function segState(seg) {
+    if (seg.locked) return 'locked';
     if (state.defer[seg.id]) return 'deferred';
     return Object.keys(state.choices[seg.id]).length > 0 ? 'resolved' : 'open';
+  }
+
+  function contextPanel(ctx) {
+    if (!ctx) return '';
+    const stack = (ctx.stack || []).map((s) =>
+      '<span class="item">' + esc(s.name) + (s.detail ? ' — ' + esc(s.detail) : '') +
+      (s.evidence ? '<code>' + esc(s.evidence) + '</code>' : '') + '</span>'
+    ).join('');
+    const list = (items, cls) => (items || []).length
+      ? '<ul class="' + cls + '">' + items.map((i) => '<li>' + esc(i) + '</li>').join('') + '</ul>'
+      : '';
+    return [
+      '<div class="context-panel">',
+        '<h2>What already exists</h2>',
+        ctx.summary ? '<p>' + esc(ctx.summary) + '</p>' : '',
+        stack ? '<h4>In place</h4><div class="stack-list">' + stack + '</div>' : '',
+        (ctx.constraints || []).length ? '<h4>Constraints this inherits</h4>' + list(ctx.constraints, '') : '',
+        (ctx.doNotBreak || []).length ? '<h4>Must not break</h4>' + list(ctx.doNotBreak, 'nobreak') : '',
+      '</div>'
+    ].join('');
   }
 
   function optionCard(seg, opt) {
     const stance = state.choices[seg.id][opt.id] || '';
     return [
-      '<article class="card" data-stance="', esc(stance), '" data-seg="', esc(seg.id), '" data-opt="', esc(opt.id), '">',
+      '<article class="card', seg.locked ? ' locked' : '', '" data-stance="', esc(stance),
+        '" data-seg="', esc(seg.id), '" data-opt="', esc(opt.id), '">',
         '<div class="card-top"><div>',
           '<h3>', esc(opt.name), '</h3>',
           opt.kind ? '<div class="sub">' + esc(opt.kind) + '</div>' : '',
         '</div>',
-        opt.recommended ? '<span class="badge rec">research pick</span>' :
-          (opt.maturity ? '<span class="badge">' + esc(opt.maturity) + '</span>' : ''),
+        seg.locked ? '<span class="badge fixed">already in place</span>' :
+          (opt.recommended ? '<span class="badge rec">research pick</span>' :
+          (opt.maturity ? '<span class="badge">' + esc(opt.maturity) + '</span>' : '')),
         '</div>',
         opt.blurb ? '<p class="blurb">' + esc(opt.blurb) + '</p>' : '',
         '<div class="cols">',
@@ -302,12 +354,14 @@
               esc(s.title) + '</a>' + (s.note ? ' — ' + esc(s.note) : '') + '</li>'
             ).join('') + '</ul></details>'
           : '',
-        '<div class="stances">',
-          STANCES.map((s) =>
-            '<button class="stance" type="button" data-stance="' + s.id + '" aria-pressed="' +
-            (stance === s.id) + '">' + s.label + '<small>' + s.hint + '</small></button>'
-          ).join(''),
-        '</div>',
+        seg.locked
+          ? '<div class="locked-note">' + esc(seg.lockedReason || 'Fixed by the existing codebase.') + '</div>'
+          : '<div class="stances">' +
+            STANCES.map((s) =>
+              '<button class="stance" type="button" data-stance="' + s.id + '" aria-pressed="' +
+              (stance === s.id) + '">' + s.label + '<small>' + s.hint + '</small></button>'
+            ).join('') +
+            '</div>',
       '</article>'
     ].join('');
   }
@@ -325,6 +379,9 @@
           '<span class="chip"><b>Infer</b> — reference only, Claude decides the rest</span>',
           '<span class="chip"><b>Innovate</b> — go past this, invent something new</span>',
           '<span class="chip">Pick any mix. One <b>Apply</b> per tab, max.</span>',
+          DATA.segments.some((s) => s.locked)
+            ? '<span class="chip">Dashed tabs are <b>already fixed</b> by your codebase — shown for context, not up for a vote.</span>'
+            : '',
         '</div>',
       '</div></header>',
 
@@ -337,6 +394,7 @@
       '</div></div></nav>',
 
       '<main class="wrap">',
+        contextPanel(DATA.context),
         DATA.segments.map((seg) => [
           '<section class="panel" data-seg="', esc(seg.id), '"', state.active === seg.id ? '' : ' hidden', '>',
             '<div class="panel-head"><h2>', esc(seg.title), '</h2>',
@@ -345,10 +403,19 @@
             '</div>',
             '<div class="grid">', (seg.options || []).map((o) => optionCard(seg, o)).join(''), '</div>',
             '<div class="segment-foot">',
-              '<button class="defer" type="button" data-seg="', esc(seg.id), '" aria-pressed="',
-                String(!!state.defer[seg.id]), '">No strong opinion — Claude decides this one</button>',
-              '<label for="note-', esc(seg.id), '">Notes on ', esc(seg.title), ' (constraints, dislikes, must-haves)</label>',
-              '<textarea id="note-', esc(seg.id), '" data-note="', esc(seg.id), '" placeholder="e.g. whatever we pick has to run offline on a Pi"></textarea>',
+              seg.locked ? '' :
+                '<button class="defer" type="button" data-seg="' + esc(seg.id) + '" aria-pressed="' +
+                String(!!state.defer[seg.id]) + '">No strong opinion — Claude decides this one</button>',
+              '<label for="note-', esc(seg.id), '">',
+                seg.locked
+                  ? 'Disagree, or want this revisited? Say so here — it goes into the contract.'
+                  : 'Notes on ' + esc(seg.title) + ' (constraints, dislikes, must-haves)',
+              '</label>',
+              '<textarea id="note-', esc(seg.id), '" data-note="', esc(seg.id), '" placeholder="',
+                seg.locked
+                  ? 'e.g. this is fixed for now, but I want it replaced next quarter — design for that'
+                  : 'e.g. whatever we pick has to run offline on a Pi',
+              '"></textarea>',
             '</div>',
           '</section>'
         ].join('')).join(''),
@@ -439,18 +506,21 @@
 
   function refresh() {
     let done = 0;
+    let total = 0;
     DATA.segments.forEach((seg) => {
       const st = segState(seg);
-      if (st !== 'open') done += 1;
       const tab = app.querySelector('.tab[data-seg="' + CSS.escape(seg.id) + '"]');
       if (tab) tab.dataset.state = st;
+      if (st === 'locked') return;          // fixed by the codebase — nothing to decide
+      total += 1;
+      if (st !== 'open') done += 1;
     });
-    const total = DATA.segments.length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
+    const pct = total ? Math.round((done / total) * 100) : 100;
     app.querySelector('#prog-fill').style.width = pct + '%';
-    app.querySelector('#prog-count').textContent = done + ' / ' + total + ' segments';
+    app.querySelector('#prog-count').textContent =
+      total === 0 ? 'nothing left to decide' : done + ' / ' + total + ' open segments';
     app.querySelector('#prog-label').textContent =
-      done === total ? 'Every segment has a call — ready to submit' : 'Set a stance on every tab (or defer it)';
+      done === total ? 'Every open segment has a call — ready to submit' : 'Set a stance on every open tab (or defer it)';
     app.querySelector('#submit').disabled = done !== total;
   }
 
@@ -460,13 +530,15 @@
       gate: 'research',
       project: (DATA.project && DATA.project.name) || 'untitled',
       globalNote: state.globalNote,
-      segments: DATA.segments.map((seg) => ({
-        id: seg.id,
-        title: seg.title,
-        defer: !!state.defer[seg.id],
-        note: state.notes[seg.id] || '',
-        choices: Object.entries(state.choices[seg.id]).map(([optionId, stance]) => ({ optionId, stance }))
-      }))
+      segments: DATA.segments.map((seg) => seg.locked
+        ? { id: seg.id, title: seg.title, locked: true, note: state.notes[seg.id] || '', choices: [] }
+        : {
+            id: seg.id,
+            title: seg.title,
+            defer: !!state.defer[seg.id],
+            note: state.notes[seg.id] || '',
+            choices: Object.entries(state.choices[seg.id]).map(([optionId, stance]) => ({ optionId, stance }))
+          })
     };
   }
 

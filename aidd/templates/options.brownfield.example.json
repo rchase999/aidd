@@ -1,0 +1,119 @@
+{
+  "$comment": "Reference shape for an EXISTING codebase. The difference from greenfield: a top-level `context` block describing what the repo already fixes, and segments marked \"locked\": true for decisions that are no longer open. Locked segments render read-only, are excluded from the submit requirement, and land in decisions.md as LOCKED.",
+  "project": {
+    "name": "Ledger",
+    "tagline": "Adding scheduled exports to a five-year-old Django billing service."
+  },
+  "context": {
+    "mode": "brownfield",
+    "summary": "Django 5.0 monolith, 41k lines, Postgres, Celery already wired for async work. The export feature has to live inside this, not beside it.",
+    "stack": [
+      { "name": "Django 5.0", "detail": "sync views, DRF for the API", "evidence": "pyproject.toml" },
+      { "name": "PostgreSQL 15", "detail": "single primary, no read replica", "evidence": "app/settings/base.py" },
+      { "name": "Celery + Redis", "detail": "already runs nightly invoicing", "evidence": "app/tasks/invoicing.py" },
+      { "name": "pytest + factory_boy", "detail": "1,900 tests, ~78% coverage", "evidence": "tests/conftest.py" }
+    ],
+    "constraints": [
+      "Python 3.11 — pinned by the deployment image, not negotiable this quarter",
+      "No new infrastructure services without an ops review",
+      "Migrations run online against a live table; no exclusive locks"
+    ],
+    "doNotBreak": [
+      "The nightly invoicing job — it is the revenue path",
+      "The public /api/v2 contract, which two customers integrate against"
+    ]
+  },
+  "segments": [
+    {
+      "id": "job-runner",
+      "title": "Background Job Runner",
+      "summary": "How scheduled exports get executed off the request path.",
+      "locked": true,
+      "lockedReason": "Celery is already the job runner for nightly invoicing (app/tasks/invoicing.py) and shares the Redis broker. Introducing a second scheduler would mean two failure modes for one concern.",
+      "options": [
+        {
+          "id": "celery",
+          "name": "Celery + Redis",
+          "kind": "In place",
+          "maturity": "mature",
+          "blurb": "Already running in production for the invoicing job.",
+          "pros": [
+            "Zero new infrastructure — reuses the broker and the existing worker deployment",
+            "Retry, visibility, and alerting are already configured for it"
+          ],
+          "cons": [
+            "Redis is a single point of failure and is not currently replicated",
+            "Long-running exports will compete with invoicing for worker slots"
+          ],
+          "sources": [
+            { "title": "Celery documentation", "url": "https://docs.celeryq.dev/en/stable/" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "export-format",
+      "title": "Export Format",
+      "summary": "What customers actually receive. Genuinely open — nothing in the codebase decides this.",
+      "question": "Do recipients open these in Excel, or feed them to another system?",
+      "options": [
+        {
+          "id": "csv-stream",
+          "name": "Streamed CSV",
+          "kind": "Flat file",
+          "recommended": true,
+          "blurb": "Stream rows straight out of a server-side cursor; constant memory.",
+          "pros": [
+            "Constant memory regardless of export size — matters on the 2M-row accounts",
+            "Every downstream tool on earth reads it",
+            "No new dependency"
+          ],
+          "cons": [
+            "No types, no multiple sheets, no formatting",
+            "Excel mangles long numeric IDs unless they are quoted defensively"
+          ],
+          "sources": [
+            { "title": "Django StreamingHttpResponse", "url": "https://docs.djangoproject.com/en/5.0/ref/request-response/#streaminghttpresponse" },
+            { "title": "RFC 4180 — CSV format", "url": "https://www.rfc-editor.org/rfc/rfc4180" }
+          ]
+        },
+        {
+          "id": "xlsx",
+          "name": "XLSX via openpyxl",
+          "kind": "Spreadsheet",
+          "blurb": "Real spreadsheets with types, sheets, and column widths.",
+          "pros": [
+            "Finance teams get a file they can use without reformatting",
+            "Multiple sheets let summary and detail ship together"
+          ],
+          "cons": [
+            "openpyxl holds the whole workbook in memory — a real risk on large accounts",
+            "New dependency to keep patched"
+          ],
+          "sources": [
+            { "title": "openpyxl documentation", "url": "https://openpyxl.readthedocs.io/en/stable/" },
+            { "title": "openpyxl memory-use discussion", "url": "https://openpyxl.readthedocs.io/en/stable/optimized.html" }
+          ]
+        },
+        {
+          "id": "parquet",
+          "name": "Parquet",
+          "kind": "Columnar",
+          "blurb": "Columnar and compressed — for customers piping this into a warehouse.",
+          "pros": [
+            "Dramatically smaller for wide numeric exports",
+            "Loads straight into BigQuery, Snowflake, DuckDB"
+          ],
+          "cons": [
+            "Useless to anyone expecting to double-click a file",
+            "Pulls in pyarrow, which is a heavy dependency for one feature"
+          ],
+          "sources": [
+            { "title": "Apache Parquet documentation", "url": "https://parquet.apache.org/docs/" },
+            { "title": "apache/arrow on GitHub", "url": "https://github.com/apache/arrow" }
+          ]
+        }
+      ]
+    }
+  ]
+}

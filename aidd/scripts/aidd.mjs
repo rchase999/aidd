@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { paths, ensureDirs, readJson, writeJson, loadState, patchState, PHASES } from './lib/paths.mjs';
 import { validateOptions, validateSubmission } from './lib/schema.mjs';
 import { renderDecisions } from './lib/render.mjs';
+import { detectProject, describeDetection } from './lib/detect.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -36,19 +37,51 @@ function fail(s, code = 1) {
 }
 
 function cmdInit() {
+  const requested = arg('mode', 'auto');
+  if (!['auto', 'greenfield', 'brownfield'].includes(requested)) {
+    fail('--mode must be auto, greenfield, or brownfield');
+  }
+  // Detect before creating .aidd/, so our own scaffolding never counts as "existing code".
+  const detected = detectProject(cwd);
+
   ensureDirs(cwd);
   const name = arg('name', null);
   const existing = loadState(cwd);
+  const mode = requested === 'auto' ? detected.mode : requested;
   const next = {
     version: 1,
     project: name || existing.project || null,
+    mode,
     phase: existing.phase || 'ideate',
     gate: existing.gate || { status: 'not-started', submittedAt: null, segments: 0, resolved: 0 },
     history: existing.history || []
   };
   writeJson(P.state, next);
   out(`[aidd] workspace ready at ${P.root}`);
+  out(`[aidd] mode: ${mode}${requested === 'auto' ? ' (auto-detected)' : ' (forced)'}`);
+  if (mode === 'brownfield') {
+    const m = detected.signals.manifests;
+    if (m.length) out(`[aidd] existing project detected: ${m.map((x) => x.file).join(', ')}`);
+    out(`[aidd] ${detected.signals.sourceFileCount} source file(s) already here — survey them before offering choices`);
+    out('[aidd] decisions the codebase already made must be marked "locked" in options.json, not re-asked');
+  }
   out(`[aidd] phase: ${next.phase}`);
+}
+
+function cmdScan() {
+  const result = detectProject(cwd);
+  if (argv.includes('--json')) {
+    out(JSON.stringify(result, null, 2));
+    return;
+  }
+  out(describeDetection(result));
+  if (fs.existsSync(P.state)) {
+    const s = loadState(cwd);
+    if (s.mode && s.mode !== result.mode) {
+      out(`\n[aidd] note: state.json says "${s.mode}" but this directory looks ${result.mode}.`);
+      out(`[aidd] run: aidd.mjs init --mode ${result.mode}`);
+    }
+  }
 }
 
 function cmdStatus() {
@@ -75,10 +108,14 @@ function cmdStatus() {
     return;
   }
   out(`project      : ${s.project || '(unnamed)'}`);
+  out(`mode         : ${s.mode || 'greenfield'}`);
   out(`phase        : ${s.phase}`);
   out(`gate         : ${s.gate?.status || 'not-started'}${s.gate?.url ? ` (${s.gate.url})` : ''}`);
   if (s.gate?.submittedAt) out(`submitted at : ${s.gate.submittedAt}`);
   out('artifacts:');
+  if ((s.mode || 'greenfield') === 'brownfield') {
+    out(`  00 codebase  ${has(P.codebase)}   ${path.relative(cwd, P.codebase)}`);
+  }
   out(`  01 brief     ${has(P.brief)}   ${path.relative(cwd, P.brief)}`);
   out(`  02 dossier   ${has(P.dossier)}   ${path.relative(cwd, P.dossier)}`);
   out(`  02 options   ${has(P.options)}   ${path.relative(cwd, P.options)}`);
@@ -155,7 +192,7 @@ function cmdIngest() {
     cwd
   );
   const c = r.normalized.counts;
-  out(`[aidd] segments=${c.segments} resolved=${c.resolved} deferred=${c.deferred}`);
+  out(`[aidd] segments=${c.segments} locked=${c.locked || 0} open=${c.open ?? c.segments} resolved=${c.resolved} deferred=${c.deferred}`);
   out(`[aidd] apply=${c.apply} infer=${c.infer} innovate=${c.innovate}`);
   out(`[aidd] wrote ${P.decisionsMd}`);
   out('[aidd] GATE PASSED — proceed to the execution phase.');
@@ -164,8 +201,10 @@ function cmdIngest() {
 function cmdHelp() {
   out(`aidd — AI-Driven Development state helper
 
-  init [--name "Project"]     create .aidd/ and the phase state file
-  status [--json]             show phase, gate status, artifacts
+  init [--name "P"] [--mode auto|greenfield|brownfield]
+                              create .aidd/; mode is auto-detected by default
+  scan [--json]               report whether this directory already holds a project
+  status [--json]             show mode, phase, gate status, artifacts
   phase <${PHASES.join('|')}>
   validate                    check .aidd/02-research/options.json
   scaffold-gate [--force]     copy the gate HTML template into the project
@@ -177,6 +216,9 @@ All commands accept --cwd <dir> (defaults to the current directory).`);
 switch (cmd) {
   case 'init':
     cmdInit();
+    break;
+  case 'scan':
+    cmdScan();
     break;
   case 'status':
     cmdStatus();
