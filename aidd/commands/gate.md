@@ -36,7 +36,9 @@ If `options.json` is missing or invalid, stop — the gate cannot be honest abou
 node "${CLAUDE_PLUGIN_ROOT}/scripts/aidd.mjs" scaffold-gate
 ```
 
-That drops the working template at `.aidd/02-research/gate.html`. Now **theme it for this project**, per the `decision-gate` skill: everything above the `THEME LAYER ENDS` marker in the stylesheet is yours to rewrite, as is the hero markup. The mechanism below that marker is not.
+That drops the working template at `.aidd/02-research/gate.html`.
+
+Now **theme it for this project** — dispatch the `aidd-gate-designer` agent, giving it the project brief and `options.json`. Everything above the `THEME LAYER ENDS` marker in the stylesheet is its to rewrite, as is the hero markup and the `theme` block in `options.json`. The mechanism below that marker is not.
 
 The contract you must not break:
 
