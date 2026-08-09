@@ -1,0 +1,128 @@
+{
+  "$comment": "Reference shape for .aidd/02-research/options.json. The research phase writes this file; the gate server renders it. Every option must carry pros, cons, and at least one real source URL.",
+  "project": {
+    "name": "Tidepool",
+    "tagline": "A single-user tide and swell log for coastal photographers.",
+    "oneLiner": "Log conditions, predict good-light windows, never miss a low tide again."
+  },
+  "theme": {
+    "palette": {
+      "bg": "#04141c",
+      "surface": "#0a222e",
+      "surface2": "#0f2f3d",
+      "line": "#17475a",
+      "ink": "#e6f6fb",
+      "muted": "#7fa8b8",
+      "accent": "#2ec8c8",
+      "accent2": "#4a7dff",
+      "apply": "#37d39b",
+      "infer": "#e0b34a",
+      "innovate": "#8f7bff"
+    },
+    "fontDisplay": "\"Fraunces\", Georgia, serif",
+    "fontBody": "\"Inter\", system-ui, sans-serif",
+    "fontImport": "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap",
+    "heroTexture": "radial-gradient(1100px 460px at 12% -20%, rgba(46,200,200,.30), transparent 60%), radial-gradient(800px 380px at 88% -10%, rgba(74,125,255,.22), transparent 55%)",
+    "heroSvg": "<svg viewBox='0 0 400 200' fill='none' xmlns='http://www.w3.org/2000/svg'><path d='M0 140 Q50 110 100 140 T200 140 T300 140 T400 140 V200 H0Z' fill='#2ec8c8' opacity='.35'/><path d='M0 160 Q50 132 100 160 T200 160 T300 160 T400 160 V200 H0Z' fill='#4a7dff' opacity='.35'/><circle cx='320' cy='52' r='26' fill='#e6f6fb' opacity='.85'/></svg>",
+    "mood": "Cold Pacific dawn: teal water, low sun, wet slate."
+  },
+  "segments": [
+    {
+      "id": "runtime",
+      "title": "Runtime & Language",
+      "summary": "What the app is written in and where it runs. Everything downstream inherits this.",
+      "question": "Does this need to run offline on a phone at a beach with no signal?",
+      "options": [
+        {
+          "id": "sveltekit-node",
+          "name": "SvelteKit on Node",
+          "kind": "Full-stack JS",
+          "maturity": "stable",
+          "recommended": true,
+          "blurb": "One language, tiny bundles, first-class offline story via service workers.",
+          "pros": [
+            "Smallest client payload of the mainstream frameworks — matters on cell-edge coverage",
+            "Adapter ecosystem covers static export, Node, and serverless without a rewrite",
+            "Built-in form actions remove most client-side state plumbing"
+          ],
+          "cons": [
+            "Smaller hiring and library pool than React",
+            "Some tide/chart libraries ship React-only bindings"
+          ],
+          "sources": [
+            { "title": "SvelteKit docs — adapters", "url": "https://svelte.dev/docs/kit/adapters", "note": "deployment targets" },
+            { "title": "sveltejs/kit on GitHub", "url": "https://github.com/sveltejs/kit" }
+          ]
+        },
+        {
+          "id": "expo-rn",
+          "name": "Expo / React Native",
+          "kind": "Native mobile",
+          "maturity": "stable",
+          "blurb": "Real device APIs: GPS, background fetch, local notifications for tide alarms.",
+          "pros": [
+            "Background location and local notifications work without a server",
+            "Offline-first SQLite is a solved problem here",
+            "Ships to both stores from one codebase"
+          ],
+          "cons": [
+            "App store review cycle slows iteration",
+            "Heavier toolchain; builds need EAS or a Mac"
+          ],
+          "sources": [
+            { "title": "Expo documentation", "url": "https://docs.expo.dev/" },
+            { "title": "expo/expo on GitHub", "url": "https://github.com/expo/expo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tide-data",
+      "title": "Tide Data Source",
+      "summary": "Where the tide predictions come from. Accuracy and licensing both bite here.",
+      "options": [
+        {
+          "id": "noaa-cotidal",
+          "name": "NOAA CO-OPS API",
+          "kind": "Government API",
+          "maturity": "stable",
+          "recommended": true,
+          "blurb": "Free, authoritative, US-only. No key required.",
+          "pros": [
+            "No API key, no rate-limit tier to manage",
+            "Authoritative harmonic predictions, hourly or 6-minute resolution",
+            "Public domain data — no licensing constraints on redistribution"
+          ],
+          "cons": [
+            "US coastline only",
+            "Station coverage is sparse on some stretches of coast"
+          ],
+          "sources": [
+            { "title": "NOAA CO-OPS Data API", "url": "https://api.tidesandcurrents.noaa.gov/api/prod/" },
+            { "title": "CO-OPS station listing", "url": "https://tidesandcurrents.noaa.gov/stations.html" }
+          ]
+        },
+        {
+          "id": "local-harmonics",
+          "name": "On-device harmonic computation",
+          "kind": "Offline library",
+          "maturity": "mature but niche",
+          "blurb": "Ship the harmonic constituents and compute tides locally — zero network.",
+          "pros": [
+            "Works with no signal, which is the actual failure mode at a beach",
+            "No third-party uptime dependency",
+            "Instant scrubbing through a whole year of predictions"
+          ],
+          "cons": [
+            "Constituent datasets have their own licences — must be checked per source",
+            "Drifts from official predictions without periodic constituent updates"
+          ],
+          "sources": [
+            { "title": "XTide harmonics documentation", "url": "https://flaterco.com/xtide/" },
+            { "title": "pytides2 on GitHub", "url": "https://github.com/sahitono/pytides2" }
+          ]
+        }
+      ]
+    }
+  ]
+}

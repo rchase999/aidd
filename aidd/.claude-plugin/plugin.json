@@ -1,0 +1,19 @@
+{
+  "name": "aidd",
+  "version": "0.1.0",
+  "description": "AI-Driven Development framework: Ideate -> Research -> human decision gate in the browser -> Execution. Research produces a themed HTML gate where every option can be Applied, Inferred, or Innovated on; submitting compiles the choices into a binding markdown contract that drives the build.",
+  "author": {
+    "name": "rchase999",
+    "url": "https://github.com/rchase999"
+  },
+  "homepage": "https://github.com/rchase999/aidd",
+  "repository": "https://github.com/rchase999/aidd",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "research",
+    "planning",
+    "decision-gate",
+    "ai-driven-development"
+  ]
+}

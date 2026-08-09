@@ -1,0 +1,12 @@
+# oh-my-claudecode runtime state
+.omc/
+
+# AIDD run state belongs to consuming projects, not to this repo
+.aidd/
+
+node_modules/
+*.log
+
+.DS_Store
+Thumbs.db
+desktop.ini

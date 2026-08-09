@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Research Gate</title>
+<!-- AIDD:INJECT -->
+<style>
+  /* ------------------------------------------------------------------
+     THEME LAYER — this is the part Claude rewrites per project.
+     Everything below the THEME LAYER marker is mechanism; leave it be.
+     Values fall back to a neutral dark scheme when theme data is absent.
+  ------------------------------------------------------------------ */
+  :root {
+    --bg: #0b0d10;
+    --surface: #14181d;
+    --surface-2: #1b2027;
+    --line: #262d36;
+    --ink: #e9edf2;
+    --muted: #98a2b0;
+    --accent: #6ea8fe;
+    --accent-2: #b48ef2;
+    --apply: #3fb950;
+    --infer: #d29922;
+    --innovate: #a371f7;
+    --radius: 14px;
+    --font-display: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    --font-body: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    --hero-texture: radial-gradient(1200px 500px at 15% -10%, color-mix(in oklab, var(--accent) 28%, transparent), transparent 60%),
+                    radial-gradient(900px 420px at 90% 0%, color-mix(in oklab, var(--accent-2) 22%, transparent), transparent 55%);
+  }
+
+  /* ================= THEME LAYER ENDS — MECHANISM BELOW ================= */
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 140px;
+  }
+  a { color: var(--accent); }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; }
+  code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em; }
+
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+  header.hero {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background-image: var(--hero-texture);
+  }
+  .hero-inner { padding: 56px 0 40px; position: relative; z-index: 2; }
+  .hero-motif {
+    position: absolute; inset: 0; z-index: 1;
+    display: grid; place-items: center end;
+    opacity: .5; pointer-events: none;
+  }
+  .hero-motif svg, .hero-motif img { max-height: 260px; max-width: 46%; }
+  .eyebrow {
+    text-transform: uppercase; letter-spacing: .18em; font-size: 12px;
+    color: var(--muted); margin-bottom: 14px;
+  }
+  h1 { font-size: clamp(30px, 5vw, 50px); letter-spacing: -0.02em; }
+  .tagline { color: var(--muted); font-size: 18px; max-width: 62ch; margin-top: 12px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .legend .chip {
+    border: 1px solid var(--line); background: color-mix(in oklab, var(--surface) 80%, transparent);
+    border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--muted);
+  }
+  .legend .chip b { color: var(--ink); font-weight: 600; }
+
+  nav.tabs {
+    position: sticky; top: 0; z-index: 30;
+    background: color-mix(in oklab, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; scrollbar-width: thin; }
+  .tab {
+    flex: 0 0 auto; border: 1px solid transparent; background: none; color: var(--muted);
+    font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .tab:hover { color: var(--ink); background: var(--surface); }
+  .tab[aria-selected="true"] { color: var(--ink); background: var(--surface-2); border-color: var(--line); }
+  .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .tab[data-state="resolved"] .dot { background: var(--apply); }
+  .tab[data-state="deferred"] .dot { background: var(--muted); }
+
+  section.panel { padding: 34px 0 10px; }
+  .panel[hidden] { display: none; }
+  .panel-head { margin-bottom: 22px; }
+  .panel-head h2 { font-size: 26px; }
+  .panel-head p { color: var(--muted); margin: 10px 0 0; max-width: 78ch; }
+
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+
+  article.card {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+    padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); }
+  .card[data-stance="apply"] { border-color: var(--apply); }
+  .card[data-stance="infer"] { border-color: var(--infer); }
+  .card[data-stance="innovate"] { border-color: var(--innovate); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+  .card h3 { font-size: 19px; }
+  .card .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .badge {
+    font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; color: var(--muted); white-space: nowrap;
+  }
+  .badge.rec { border-color: var(--accent); color: var(--accent); }
+
+  .card .blurb { color: var(--ink); font-size: 14.5px; opacity: .92; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 620px) { .cols { grid-template-columns: 1fr; } }
+  .cols h4 {
+    margin: 0 0 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  }
+  .cols ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .cols li { margin-bottom: 5px; }
+  .pros li::marker { color: var(--apply); }
+  .cons li::marker { color: #f85149; }
+
+  details.sources { border-top: 1px solid var(--line); padding-top: 12px; }
+  details.sources summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+  details.sources ul { margin: 10px 0 0; padding-left: 18px; font-size: 13.5px; }
+  details.sources li { margin-bottom: 5px; word-break: break-word; }
+
+  .stances { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
+  .stance {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+    border-radius: 10px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: all .12s ease;
+  }
+  .stance small { font-weight: 400; font-size: 10.5px; opacity: .8; }
+  .stance:hover { color: var(--ink); border-color: var(--muted); }
+  .stance[aria-pressed="true"][data-stance="apply"] { background: color-mix(in oklab, var(--apply) 20%, var(--surface-2)); border-color: var(--apply); color: var(--ink); }
+  .stance[aria-pressed="true"][data-stance="infer"] { background: color-mix(in oklab, var(--infer) 20%, var(--surface-2)); border-color: var(--infer); color: var(--ink); }
+  .stance[aria-pressed="true"][data-stance="innovate"] { background: color-mix(in oklab, var(--innovate) 22%, var(--surface-2)); border-color: var(--innovate); color: var(--ink); }
+
+  .segment-foot { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .segment-foot label { font-size: 13px; color: var(--muted); }
+  textarea {
+    width: 100%; min-height: 90px; resize: vertical; font: inherit; font-size: 14px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  textarea:focus { outline: 2px solid color-mix(in oklab, var(--accent) 60%, transparent); outline-offset: 1px; }
+  .defer {
+    align-self: flex-start; font: inherit; font-size: 13px; cursor: pointer;
+    background: none; border: 1px dashed var(--line); color: var(--muted);
+    border-radius: 999px; padding: 7px 14px;
+  }
+  .defer[aria-pressed="true"] { border-style: solid; border-color: var(--accent); color: var(--accent); }
+
+  .final { margin: 44px 0 20px; border-top: 1px solid var(--line); padding-top: 30px; }
+  .final h2 { font-size: 22px; margin-bottom: 8px; }
+  .final p { color: var(--muted); margin: 0 0 14px; }
+
+  footer.bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: color-mix(in oklab, var(--surface) 92%, transparent);
+    backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  }
+  .bar-inner { display: flex; align-items: center; gap: 18px; padding: 14px 0; }
+  .progress { flex: 1; min-width: 0; }
+  .progress .meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 7px; }
+  .track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .25s ease; }
+  button.submit {
+    font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+    border: none; border-radius: 12px; padding: 13px 26px; white-space: nowrap;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06080b;
+  }
+  button.submit:disabled { opacity: .4; cursor: not-allowed; }
+
+  .toast {
+    position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%);
+    background: #2d1113; border: 1px solid #f85149; color: #ffb4ae;
+    padding: 12px 18px; border-radius: 12px; font-size: 14px; max-width: 640px;
+    white-space: pre-wrap; z-index: 60;
+  }
+
+  .done { text-align: center; padding: 90px 0; }
+  .done h2 { font-size: 32px; margin-bottom: 12px; }
+  .done p { color: var(--muted); max-width: 60ch; margin: 0 auto 10px; }
+  .done .cmd {
+    display: inline-block; margin-top: 18px; background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; text-align: left;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script id="aidd-gate-runtime">
+(() => {
+  'use strict';
+
+  const DATA = window.AIDD_OPTIONS;
+  const app = document.getElementById('app');
+
+  if (!DATA || !Array.isArray(DATA.segments)) {
+    app.innerHTML =
+      '<div class="wrap done"><h2>No research data</h2>' +
+      '<p>This page is served by the aidd gate server, which injects <code>window.AIDD_OPTIONS</code>. ' +
+      'Open it through the server rather than the filesystem.</p></div>';
+    return;
+  }
+
+  const STANCES = [
+    { id: 'innovate', label: 'Innovate', hint: 'go beyond this' },
+    { id: 'infer', label: 'Infer', hint: 'reference only' },
+    { id: 'apply', label: 'Apply', hint: 'build exactly this' }
+  ];
+
+  // state.choices[segmentId][optionId] = stance
+  const state = { choices: {}, notes: {}, defer: {}, globalNote: '', active: DATA.segments[0].id };
+  DATA.segments.forEach((s) => { state.choices[s.id] = {}; state.notes[s.id] = ''; state.defer[s.id] = false; });
+
+  const esc = (v) =>
+    String(v == null ? '' : v).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+    );
+  const safeUrl = (u) => (/^https?:\/\//i.test(String(u)) ? String(u) : '#');
+
+  function applyTheme(theme) {
+    if (!theme) return;
+    const r = document.documentElement.style;
+    const p = theme.palette || {};
+    const map = {
+      bg: '--bg', surface: '--surface', surface2: '--surface-2', line: '--line',
+      ink: '--ink', muted: '--muted', accent: '--accent', accent2: '--accent-2',
+      apply: '--apply', infer: '--infer', innovate: '--innovate'
+    };
+    Object.entries(map).forEach(([k, v]) => { if (p[k]) r.setProperty(v, p[k]); });
+    if (theme.fontDisplay) r.setProperty('--font-display', theme.fontDisplay);
+    if (theme.fontBody) r.setProperty('--font-body', theme.fontBody);
+    if (theme.radius) r.setProperty('--radius', theme.radius);
+    if (theme.heroTexture) r.setProperty('--hero-texture', theme.heroTexture);
+    if (theme.fontImport) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = theme.fontImport;
+      document.head.appendChild(link);
+    }
+  }
+
+  function heroMotif(theme) {
+    if (!theme) return '';
+    // heroSvg is authored locally by the research phase, not fetched from the page.
+    if (theme.heroSvg) return '<div class="hero-motif">' + theme.heroSvg + '</div>';
+    if (theme.heroImage) {
+      return '<div class="hero-motif"><img src="' + esc(theme.heroImage) +
+             '" alt="" onerror="this.parentNode.remove()"></div>';
+    }
+    return '';
+  }
+
+  function segState(seg) {
+    if (state.defer[seg.id]) return 'deferred';
+    return Object.keys(state.choices[seg.id]).length > 0 ? 'resolved' : 'open';
+  }
+
+  function optionCard(seg, opt) {
+    const stance = state.choices[seg.id][opt.id] || '';
+    return [
+      '<article class="card" data-stance="', esc(stance), '" data-seg="', esc(seg.id), '" data-opt="', esc(opt.id), '">',
+        '<div class="card-top"><div>',
+          '<h3>', esc(opt.name), '</h3>',
+          opt.kind ? '<div class="sub">' + esc(opt.kind) + '</div>' : '',
+        '</div>',
+        opt.recommended ? '<span class="badge rec">research pick</span>' :
+          (opt.maturity ? '<span class="badge">' + esc(opt.maturity) + '</span>' : ''),
+        '</div>',
+        opt.blurb ? '<p class="blurb">' + esc(opt.blurb) + '</p>' : '',
+        '<div class="cols">',
+          '<div><h4>Pros</h4><ul class="pros">',
+            (opt.pros || []).map((p) => '<li>' + esc(p) + '</li>').join(''),
+          '</ul></div>',
+          '<div><h4>Cons</h4><ul class="cons">',
+            (opt.cons || []).map((p) => '<li>' + esc(p) + '</li>').join(''),
+          '</ul></div>',
+        '</div>',
+        (opt.sources || []).length
+          ? '<details class="sources"><summary>' + (opt.sources.length) + ' source' +
+            (opt.sources.length === 1 ? '' : 's') + '</summary><ul>' +
+            opt.sources.map((s) =>
+              '<li><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener noreferrer">' +
+              esc(s.title) + '</a>' + (s.note ? ' — ' + esc(s.note) : '') + '</li>'
+            ).join('') + '</ul></details>'
+          : '',
+        '<div class="stances">',
+          STANCES.map((s) =>
+            '<button class="stance" type="button" data-stance="' + s.id + '" aria-pressed="' +
+            (stance === s.id) + '">' + s.label + '<small>' + s.hint + '</small></button>'
+          ).join(''),
+        '</div>',
+      '</article>'
+    ].join('');
+  }
+
+  function render() {
+    const theme = DATA.theme || {};
+    const project = DATA.project || {};
+    app.innerHTML = [
+      '<header class="hero">', heroMotif(theme), '<div class="wrap hero-inner">',
+        '<div class="eyebrow">Research gate &middot; phase 2 of 3</div>',
+        '<h1>', esc(project.name || 'Untitled project'), '</h1>',
+        project.tagline ? '<p class="tagline">' + esc(project.tagline) + '</p>' : '',
+        '<div class="legend">',
+          '<span class="chip"><b>Apply</b> — build exactly this</span>',
+          '<span class="chip"><b>Infer</b> — reference only, Claude decides the rest</span>',
+          '<span class="chip"><b>Innovate</b> — go past this, invent something new</span>',
+          '<span class="chip">Pick any mix. One <b>Apply</b> per tab, max.</span>',
+        '</div>',
+      '</div></header>',
+
+      '<nav class="tabs"><div class="wrap"><div class="tabs-scroll" role="tablist">',
+        DATA.segments.map((seg) =>
+          '<button class="tab" role="tab" type="button" data-seg="' + esc(seg.id) + '" ' +
+          'data-state="' + segState(seg) + '" aria-selected="' + (state.active === seg.id) + '">' +
+          '<span class="dot"></span>' + esc(seg.title) + '</button>'
+        ).join(''),
+      '</div></div></nav>',
+
+      '<main class="wrap">',
+        DATA.segments.map((seg) => [
+          '<section class="panel" data-seg="', esc(seg.id), '"', state.active === seg.id ? '' : ' hidden', '>',
+            '<div class="panel-head"><h2>', esc(seg.title), '</h2>',
+              seg.summary ? '<p>' + esc(seg.summary) + '</p>' : '',
+              seg.question ? '<p><strong>' + esc(seg.question) + '</strong></p>' : '',
+            '</div>',
+            '<div class="grid">', (seg.options || []).map((o) => optionCard(seg, o)).join(''), '</div>',
+            '<div class="segment-foot">',
+              '<button class="defer" type="button" data-seg="', esc(seg.id), '" aria-pressed="',
+                String(!!state.defer[seg.id]), '">No strong opinion — Claude decides this one</button>',
+              '<label for="note-', esc(seg.id), '">Notes on ', esc(seg.title), ' (constraints, dislikes, must-haves)</label>',
+              '<textarea id="note-', esc(seg.id), '" data-note="', esc(seg.id), '" placeholder="e.g. whatever we pick has to run offline on a Pi"></textarea>',
+            '</div>',
+          '</section>'
+        ].join('')).join(''),
+
+        '<div class="final">',
+          '<h2>Anything else before Claude builds?</h2>',
+          '<p>Free text. Scope limits, deadlines, things you hated in past projects, features not covered by any tab above — all of it lands in the decision contract.</p>',
+          '<textarea id="global-note" placeholder="e.g. ship a working slice by Friday; no paid services; I care more about the data model than the UI"></textarea>',
+        '</div>',
+      '</main>',
+
+      '<footer class="bar"><div class="wrap bar-inner">',
+        '<div class="progress"><div class="meta"><span id="prog-label"></span><span id="prog-count"></span></div>',
+        '<div class="track"><div class="fill" id="prog-fill"></div></div></div>',
+        '<button class="submit" id="submit" type="button" disabled>Submit decisions</button>',
+      '</div></footer>'
+    ].join('');
+
+    wire();
+    refresh();
+  }
+
+  function wire() {
+    app.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.active = tab.dataset.seg;
+        app.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.seg === state.active)));
+        app.querySelectorAll('.panel').forEach((p) => { p.hidden = p.dataset.seg !== state.active; });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    app.querySelectorAll('.stance').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.card');
+        const segId = card.dataset.seg;
+        const optId = card.dataset.opt;
+        const want = btn.dataset.stance;
+        const current = state.choices[segId][optId];
+
+        if (current === want) {
+          delete state.choices[segId][optId];
+        } else {
+          if (want === 'apply') {
+            // Exactly one binding choice per segment.
+            Object.keys(state.choices[segId]).forEach((k) => {
+              if (state.choices[segId][k] === 'apply') delete state.choices[segId][k];
+            });
+          }
+          state.choices[segId][optId] = want;
+          state.defer[segId] = false;
+        }
+        repaintSegment(segId);
+        refresh();
+      });
+    });
+
+    app.querySelectorAll('.defer').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const segId = btn.dataset.seg;
+        state.defer[segId] = !state.defer[segId];
+        if (state.defer[segId]) state.choices[segId] = {};
+        repaintSegment(segId);
+        refresh();
+      });
+    });
+
+    app.querySelectorAll('[data-note]').forEach((ta) => {
+      ta.addEventListener('input', () => { state.notes[ta.dataset.note] = ta.value; });
+    });
+    const gn = app.querySelector('#global-note');
+    gn.addEventListener('input', () => { state.globalNote = gn.value; });
+
+    app.querySelector('#submit').addEventListener('click', submit);
+  }
+
+  function repaintSegment(segId) {
+    app.querySelectorAll('.card[data-seg="' + CSS.escape(segId) + '"]').forEach((card) => {
+      const stance = state.choices[segId][card.dataset.opt] || '';
+      card.dataset.stance = stance;
+      card.querySelectorAll('.stance').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.stance === stance));
+      });
+    });
+    const deferBtn = app.querySelector('.defer[data-seg="' + CSS.escape(segId) + '"]');
+    if (deferBtn) deferBtn.setAttribute('aria-pressed', String(!!state.defer[segId]));
+  }
+
+  function refresh() {
+    let done = 0;
+    DATA.segments.forEach((seg) => {
+      const st = segState(seg);
+      if (st !== 'open') done += 1;
+      const tab = app.querySelector('.tab[data-seg="' + CSS.escape(seg.id) + '"]');
+      if (tab) tab.dataset.state = st;
+    });
+    const total = DATA.segments.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    app.querySelector('#prog-fill').style.width = pct + '%';
+    app.querySelector('#prog-count').textContent = done + ' / ' + total + ' segments';
+    app.querySelector('#prog-label').textContent =
+      done === total ? 'Every segment has a call — ready to submit' : 'Set a stance on every tab (or defer it)';
+    app.querySelector('#submit').disabled = done !== total;
+  }
+
+  function buildPayload() {
+    return {
+      version: 1,
+      gate: 'research',
+      project: (DATA.project && DATA.project.name) || 'untitled',
+      globalNote: state.globalNote,
+      segments: DATA.segments.map((seg) => ({
+        id: seg.id,
+        title: seg.title,
+        defer: !!state.defer[seg.id],
+        note: state.notes[seg.id] || '',
+        choices: Object.entries(state.choices[seg.id]).map(([optionId, stance]) => ({ optionId, stance }))
+      }))
+    };
+  }
+
+  function toast(msg) {
+    const old = document.querySelector('.toast');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 9000);
+  }
+
+  function offlineFallback(payload) {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aidd-decisions.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    app.innerHTML =
+      '<div class="wrap done"><h2>Saved to your downloads</h2>' +
+      '<p>This page was opened without the gate server, so it could not hand the file back directly. ' +
+      'Give Claude the downloaded file:</p>' +
+      '<div class="cmd"><code>/aidd:gate --ingest ~/Downloads/aidd-decisions.json</code></div></div>';
+  }
+
+  async function submit() {
+    const btn = app.querySelector('#submit');
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+    const payload = buildPayload();
+
+    if (!window.AIDD || !window.AIDD.submit) {
+      offlineFallback(payload);
+      return;
+    }
+    try {
+      const res = await window.AIDD.submit(payload);
+      const c = res.counts || {};
+      app.innerHTML =
+        '<div class="wrap done"><h2>Gate passed</h2>' +
+        '<p>Your decisions are now a binding contract: <code>' + esc(res.decisions || '.aidd/02-research/decisions.md') + '</code></p>' +
+        '<p>' + esc(c.apply || 0) + ' applied &middot; ' + esc(c.infer || 0) + ' inferred &middot; ' +
+        esc(c.innovate || 0) + ' to innovate on &middot; ' + esc(c.deferred || 0) + ' left to Claude.</p>' +
+        '<p>Claude has been notified. You can close this tab and return to the terminal.</p></div>';
+      setTimeout(() => { try { window.close(); } catch (e) {} }, 2500);
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Submit decisions';
+      toast('Submission rejected:\n' + err.message);
+    }
+  }
+
+  applyTheme(DATA.theme);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "aidd-marketplace",
+  "owner": {
+    "name": "rchase999",
+    "url": "https://github.com/rchase999"
+  },
+  "metadata": {
+    "description": "AI-Driven Development tooling for Claude Code.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "aidd",
+      "source": "./aidd",
+      "description": "Ideate -> Research -> a human decision gate in the browser -> Execute. Research renders a themed page where every option can be Applied, Inferred, or Innovated past; submitting compiles a binding contract that governs the build.",
+      "category": "workflow",
+      "keywords": [
+        "workflow",
+        "research",
+        "planning",
+        "decision-gate",
+        "ai-driven-development"
+      ]
+    }
+  ]
+}
